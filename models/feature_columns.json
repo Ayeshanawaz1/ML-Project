@@ -1,0 +1,8 @@
+[
+    "temperature_mean",
+    "humidity_mean",
+    "precipitation_total",
+    "wind_speed_mean",
+    "month_sin",
+    "month_cos"
+]

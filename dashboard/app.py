@@ -1,0 +1,649 @@
+
+import os
+import json
+import joblib
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# ---------------- PAGE CONFIG ----------------
+
+st.set_page_config(
+    page_title="Lahore Air Intelligence",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# ---------------- PROJECT PATHS ----------------
+
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+MODEL_PATH = os.path.join(BASE_PATH, "models", "random_forest_pm25.pkl")
+DATA_PATH = os.path.join(BASE_PATH, "data", "processed", "lahore_combined_daily.csv")
+METRICS_PATH = os.path.join(BASE_PATH, "results", "metrics", "model_comparison.csv")
+
+# ---------------- LOAD DATA ----------------
+
+@st.cache_resource
+def load_model():
+    return joblib.load(MODEL_PATH)
+
+@st.cache_data
+def load_data():
+    data = pd.read_csv(DATA_PATH)
+    data["date"] = pd.to_datetime(data["date"])
+    return data
+
+model = load_model()
+df = load_data()
+
+with open(os.path.join(BASE_PATH, "models", "feature_columns.json"), "r") as f:
+    feature_columns = json.load(f)
+
+metrics = pd.read_csv(METRICS_PATH)
+
+# ---------------- CUSTOM CSS ----------------
+
+st.markdown("""
+<style>
+
+.stApp {
+    background: linear-gradient(135deg, #081225, #111c36, #10152b);
+    color: #F1F5F9;
+}
+
+[data-testid="stSidebar"] {
+    background: #0B1428;
+    border-right: 1px solid #263653;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.hero {
+    padding: 35px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #182D50, #312B63, #174B58);
+    border: 1px solid #425477;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    color: white;
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.hero p {
+    color: #CBD5E1;
+    font-size: 17px;
+}
+
+.metric-card {
+    background: linear-gradient(145deg, #172744, #101B32);
+    border: 1px solid #2D4265;
+    padding: 22px;
+    border-radius: 18px;
+    min-height: 125px;
+}
+
+.metric-label {
+    color: #A9B9D0;
+    font-size: 14px;
+}
+
+.metric-value {
+    color: #5EEAD4;
+    font-size: 29px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.section-title {
+    color: #E2E8F0;
+    font-size: 23px;
+    font-weight: 650;
+    margin-top: 25px;
+}
+
+.stButton > button {
+    border-radius: 10px;
+    background: linear-gradient(90deg, #6366F1, #0D9488);
+    color: white;
+    border: none;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------- SIDEBAR ----------------
+
+with st.sidebar:
+    st.markdown("# 🌿 LAI")
+    st.markdown("### Lahore Air Intelligence")
+    st.caption("Smarter insights. Cleaner tomorrow.")
+
+    page = st.radio(
+        "NAVIGATION",
+        ["🏠 Home", "🔮 PM2.5 Estimator", "📊 Trends",
+         "🧠 Model Insights", "ℹ️ About"]
+    )
+
+    st.divider()
+    st.caption("Powered by Machine Learning")
+    st.caption("Lahore, Pakistan")
+
+# ---------------- HOME PAGE ----------------
+
+if page == "🏠 Home":
+
+    st.markdown("""
+    <div class="hero">
+        <h1>Understand Lahore's Air 🌿</h1>
+        <p>
+        Explore historical air quality, discover pollution patterns
+        and estimate daily PM2.5 using local weather conditions.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    total_days = len(df)
+    average_pm25 = df["pm25"].mean()
+    highest_pm25 = df["pm25"].max()
+    best_model = metrics.loc[metrics["R2"].idxmax(), "Model"]
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    cards = [
+        (col1, "Historical Records", f"{total_days:,}"),
+        (col2, "Average PM2.5", f"{average_pm25:.1f} µg/m³"),
+        (col3, "Highest Recorded", f"{highest_pm25:.1f} µg/m³"),
+        (col4, "Best Performing Model", best_model)
+    ]
+
+    for column, label, value in cards:
+        with column:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">{label}</div>
+                <div class="metric-value">{value}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="section-title">📈 Historical PM2.5 in Lahore</div>',
+        unsafe_allow_html=True
+    )
+
+    fig = px.area(
+        df,
+        x="date",
+        y="pm25",
+        template="plotly_dark",
+        color_discrete_sequence=["#38BDF8"]
+    )
+
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        xaxis_title="Date",
+        yaxis_title="PM2.5 (µg/m³)",
+        margin=dict(l=10, r=10, t=30, b=10)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.info(
+        "This project estimates daily PM2.5 using same-day weather "
+        "conditions. It is not a future pollution forecast."
+    )
+
+# ---------------- OTHER PAGES: PLACEHOLDERS ----------------
+
+elif page == "🔮 PM2.5 Estimator":
+
+    import numpy as np
+    from datetime import date
+
+    st.title("🔮 Daily PM2.5 Estimator")
+    st.markdown(
+        "Enter daily weather conditions to estimate Lahore's PM2.5 concentration."
+    )
+
+    st.caption("Prediction is generated by your trained Random Forest model.")
+
+    with st.form("prediction_form"):
+
+        st.subheader("📅 Date and weather conditions")
+
+        selected_date = st.date_input(
+            "Select date",
+            value=date(2025, 1, 2)
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            temperature = st.number_input(
+                "Average temperature (°C)",
+                min_value=-10.0,
+                max_value=55.0,
+                value=25.0,
+                step=0.5
+            )
+
+            humidity = st.slider(
+                "Average humidity (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=50.0
+            )
+
+        with col2:
+            precipitation = st.number_input(
+                "Total precipitation (mm)",
+                min_value=0.0,
+                max_value=500.0,
+                value=0.0,
+                step=0.5
+            )
+
+            wind_speed = st.number_input(
+                "Average wind speed (km/h)",
+                min_value=0.0,
+                max_value=150.0,
+                value=8.0,
+                step=0.5
+            )
+
+        submitted = st.form_submit_button(
+            "✨ Estimate PM2.5",
+            use_container_width=True
+        )
+
+    if submitted:
+
+        month = selected_date.month
+
+        month_sin = np.sin(2 * np.pi * month / 12)
+        month_cos = np.cos(2 * np.pi * month / 12)
+
+        input_data = pd.DataFrame([{
+            "temperature_mean": temperature,
+            "humidity_mean": humidity,
+            "precipitation_total": precipitation,
+            "wind_speed_mean": wind_speed,
+            "month_sin": month_sin,
+            "month_cos": month_cos
+        }])
+
+        input_data = input_data[feature_columns]
+
+        prediction = model.predict(input_data)[0]
+
+        st.divider()
+        st.subheader("Your PM2.5 estimation")
+
+        st.metric(
+            label="Estimated daily PM2.5",
+            value=f"{prediction:.2f} µg/m³"
+        )
+
+        st.caption(
+            f"Selected date: {selected_date.strftime('%d %B %Y')}"
+        )
+
+        st.success(
+            "Prediction successfully generated by the trained Random Forest model."
+        )
+
+        st.warning(
+            "This is a model-based estimate, not a measured air-quality reading. "
+            "Accuracy may be lower for weather conditions outside the training data."
+        )
+
+elif page == "📊 Trends":
+
+    st.title("📊 Lahore Pollution Explorer")
+    st.caption("Explore historical PM2.5 patterns from 2020 to 2025.")
+
+    min_date = df["date"].min().date()
+    max_date = df["date"].max().date()
+
+    date_range = st.date_input(
+        "Select historical period",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date
+    )
+
+    if len(date_range) == 2:
+        start_date, end_date = date_range
+
+        filtered = df[
+            (df["date"].dt.date >= start_date) &
+            (df["date"].dt.date <= end_date)
+        ].copy()
+
+        if filtered.empty:
+            st.warning("No records found for this period.")
+
+        else:
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric("Average PM2.5", f"{filtered['pm25'].mean():.1f} µg/m³")
+            col2.metric("Highest PM2.5", f"{filtered['pm25'].max():.1f} µg/m³")
+            col3.metric("Records", f"{len(filtered):,}")
+
+            st.divider()
+            st.subheader("📈 Daily PM2.5 Trend")
+
+            daily_fig = px.line(
+                filtered, x="date", y="pm25",
+                template="plotly_dark",
+                color_discrete_sequence=["#38BDF8"]
+            )
+            st.plotly_chart(daily_fig, use_container_width=True)
+
+            monthly = (
+                filtered.assign(month=filtered["date"].dt.month)
+                .groupby("month")["pm25"].mean()
+                .reset_index()
+            )
+            monthly["Month"] = pd.to_datetime(
+                monthly["month"], format="%m"
+            ).dt.strftime("%B")
+
+            st.subheader("📅 Monthly Pollution Pattern")
+
+            monthly_fig = px.bar(
+                monthly, x="Month", y="pm25",
+                template="plotly_dark",
+                color="pm25",
+                color_continuous_scale="Teal"
+            )
+            monthly_fig.update_layout(coloraxis_showscale=False)
+            st.plotly_chart(monthly_fig, use_container_width=True)
+
+            yearly = (
+                filtered.assign(year=filtered["date"].dt.year)
+                .groupby("year")["pm25"].mean()
+                .reset_index()
+            )
+
+            st.subheader("📊 Yearly Average Comparison")
+
+            yearly_fig = px.bar(
+                yearly, x="year", y="pm25",
+                template="plotly_dark",
+                color_discrete_sequence=["#A78BFA"]
+            )
+            st.plotly_chart(yearly_fig, use_container_width=True)
+
+            st.subheader("🌡️ Temperature vs PM2.5")
+
+            scatter_fig = px.scatter(
+                filtered,
+                x="temperature_mean",
+                y="pm25",
+                color="humidity_mean",
+                opacity=0.6,
+                template="plotly_dark",
+                color_continuous_scale="Viridis"
+            )
+            st.plotly_chart(scatter_fig, use_container_width=True)
+
+    else:
+        st.info("Please select a start date and end date.")
+
+elif page == "🧠 Model Insights":
+
+    st.title("🧠 Model Intelligence Center")
+    st.caption("Understand how our machine learning models perform.")
+
+    st.subheader("📊 Model Performance Comparison")
+
+    metrics_df = pd.read_csv(METRICS_PATH)
+
+    # Display model comparison
+    st.dataframe(
+        metrics_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Identify metric columns
+    model_col = next(
+        (c for c in metrics_df.columns if c.lower() == "model"), None
+    )
+    mae_col = next(
+        (c for c in metrics_df.columns if c.lower() == "mae"), None
+    )
+    rmse_col = next(
+        (c for c in metrics_df.columns if c.lower() == "rmse"), None
+    )
+    r2_col = next(
+        (c for c in metrics_df.columns if c.lower() in ["r2", "r²"]), None
+    )
+
+    if model_col and mae_col and rmse_col and r2_col:
+
+        best_model = metrics_df.loc[metrics_df[r2_col].idxmax()]
+
+        st.divider()
+        st.subheader("🏆 Best Performing Model")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Best Model", str(best_model[model_col]))
+        col2.metric("MAE", f"{best_model[mae_col]:.2f}")
+        col3.metric("R² Score", f"{best_model[r2_col]:.3f}")
+
+        st.info(
+            "Random Forest performed best among our three trained models. "
+            "It achieved the highest R² and lowest prediction errors."
+        )
+
+        st.subheader("📉 Model Error Comparison")
+
+        error_data = metrics_df.melt(
+            id_vars=[model_col],
+            value_vars=[mae_col, rmse_col],
+            var_name="Metric",
+            value_name="Error"
+        )
+
+        error_fig = px.bar(
+            error_data,
+            x=model_col,
+            y="Error",
+            color="Metric",
+            barmode="group",
+            template="plotly_dark",
+            color_discrete_sequence=["#38BDF8", "#A78BFA"]
+        )
+
+        st.plotly_chart(error_fig, use_container_width=True)
+
+        st.subheader("📈 R² Score Comparison")
+
+        r2_fig = px.bar(
+            metrics_df,
+            x=model_col,
+            y=r2_col,
+            color_discrete_sequence=["#34D399"],
+            template="plotly_dark"
+        )
+
+        st.plotly_chart(r2_fig, use_container_width=True)
+
+    else:
+        st.warning(
+            "Please check the column names in your model comparison CSV."
+        )
+
+    st.divider()
+    st.subheader("🌳 Random Forest Feature Importance")
+
+    importance_df = pd.DataFrame({
+        "Feature": feature_columns,
+        "Importance": model.feature_importances_
+    }).sort_values("Importance", ascending=True)
+
+    importance_fig = px.bar(
+        importance_df,
+        x="Importance",
+        y="Feature",
+        orientation="h",
+        template="plotly_dark",
+        color="Importance",
+        color_continuous_scale="Teal"
+    )
+
+    importance_fig.update_layout(
+        coloraxis_showscale=False,
+        yaxis_title="Weather and seasonal factors",
+        xaxis_title="Feature importance"
+    )
+
+    st.plotly_chart(importance_fig, use_container_width=True)
+
+    st.info(
+        "Feature importance shows how much each feature contributes "
+        "to the Random Forest model's decision-making. It does not prove "
+        "that a feature causes changes in PM2.5."
+    )
+
+    st.divider()
+    st.subheader("💡 Understanding Our Results")
+
+    st.markdown("""
+    - **MAE:** Average absolute difference between actual and predicted PM2.5.
+    - **RMSE:** Gives greater penalty to larger prediction errors.
+    - **R²:** Measures how much variation in PM2.5 is explained by the model.
+    - **Feature importance:** Shows which input features the Random Forest relies on.
+
+    Our Random Forest achieved an R² score of approximately **0.62**
+    on the chronological test dataset.
+    """)
+
+elif page == "ℹ️ About":
+
+    st.title("ℹ️ About Lahore Air Intelligence")
+
+    st.markdown(
+        "An academic machine learning project exploring the relationship "
+        "between local weather conditions and daily PM2.5 levels in Lahore, Pakistan."
+    )
+
+    st.divider()
+
+    st.subheader("🌍 The Problem")
+
+    st.write(
+        "Air pollution is a major environmental concern in Lahore. "
+        "PM2.5 refers to fine particulate matter that can affect human health. "
+        "Understanding how weather conditions relate to PM2.5 can help "
+        "people explore historical air-quality patterns."
+    )
+
+    st.subheader("🎯 Project Objective")
+
+    st.write(
+        "The objective is to estimate daily PM2.5 concentrations using "
+        "historical Lahore weather information and machine learning models."
+    )
+
+    st.divider()
+
+    st.subheader("🗂️ Dataset Overview")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric("Daily Records", f"{len(df):,}")
+        st.metric("First Date", df["date"].min().strftime("%d %b %Y"))
+
+    with col2:
+        st.metric("Input Features", len(feature_columns))
+        st.metric("Last Date", df["date"].max().strftime("%d %b %Y"))
+
+    st.write("**Weather features used:**")
+    st.write(
+        "Temperature, humidity, precipitation, wind speed, "
+        "and cyclical month features."
+    )
+
+    st.write(
+        "**Target variable:** Daily PM2.5 concentration (µg/m³)."
+    )
+
+    st.divider()
+
+    st.subheader("🤖 Machine Learning Models")
+
+    st.markdown("""
+    Three regression models were trained and compared:
+
+    1. **Linear Regression:** A baseline model that learns linear relationships.
+    2. **Decision Tree Regressor:** Learns patterns using decision rules.
+    3. **Random Forest Regressor:** Combines multiple decision trees to improve predictions.
+    """)
+
+    st.subheader("⚙️ Project Methodology")
+
+    st.markdown("""
+    1. Collect Lahore weather and PM2.5 datasets.
+    2. Clean and preprocess the data.
+    3. Aggregate hourly weather observations into daily features.
+    4. Merge weather and PM2.5 records by date.
+    5. Perform exploratory data analysis.
+    6. Train and evaluate three machine learning models.
+    7. Build an interactive dashboard for exploration and estimation.
+    """)
+
+    st.divider()
+
+    st.subheader("⚠️ Important Limitations")
+
+    st.warning(
+        "This dashboard provides model-based estimates, not live air-quality "
+        "measurements or official monitoring readings. The estimator uses "
+        "weather conditions and the selected date to estimate PM2.5 for that "
+        "same day. It is not a next-day forecasting system."
+    )
+
+    st.write(
+        "The PM2.5 dataset contains derived records. Its original measurement "
+        "methodology should be verified before treating the values as "
+        "validated ground-monitor measurements."
+    )
+
+    st.write(
+        "Weather variables alone cannot capture every factor affecting air "
+        "pollution, such as traffic, industrial emissions, and other sources. "
+        "Feature importance also does not establish causation."
+    )
+
+    st.divider()
+
+    st.subheader("💻 Technology Stack")
+
+    st.markdown("""
+    - Python
+    - Pandas and NumPy
+    - Scikit-learn
+    - Streamlit
+    - Plotly
+    - Google Colab
+    """)
+
+    st.divider()
+
+    st.caption(
+        "Lahore Air Intelligence | Academic Machine Learning Semester Project"
+    )
+
