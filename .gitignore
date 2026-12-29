@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment & Secrets (NEVER commit credentials)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.toml
+.streamlit/secrets.toml
+credentials.json
+token.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+tmp/
+temp/

@@ -1,0 +1,13 @@
+step,date,model,settings,split,metric,score,notes
+Baseline,2026-12-16,DummyRegressor,"strategy=mean","chronological 80/20 (train=1312, test=328)",MAE,88.270,"Mean-value baseline on unseen test set (2023-12-13 to 2025-01-01)"
+Baseline,2026-12-16,DummyRegressor,"strategy=mean","chronological 80/20 (train=1312, test=328)",RMSE,122.030,"Mean-value baseline RMSE"
+Baseline,2026-12-16,DummyRegressor,"strategy=mean","chronological 80/20 (train=1312, test=328)",R2,-0.106,"Mean-value baseline R2 (-0.1065)"
+Linear Regression,2026-12-16,LinearRegression,"Pipeline(StandardScaler + LinearRegression), defaults","chronological 80/20 (train=1312, test=328)",MAE,53.681,"Strong improvement over baseline using 6 weather and cyclical month features"
+Linear Regression,2026-12-16,LinearRegression,"Pipeline(StandardScaler + LinearRegression), defaults","chronological 80/20 (train=1312, test=328)",RMSE,80.138,"Linear benchmark RMSE"
+Linear Regression,2026-12-16,LinearRegression,"Pipeline(StandardScaler + LinearRegression), defaults","chronological 80/20 (train=1312, test=328)",R2,0.523,"Explains 52.3% of test PM2.5 variance"
+Decision Tree,2026-12-16,DecisionTreeRegressor,"random_state=42","chronological 80/20 (train=1312, test=328)",MAE,52.633,"Slightly lower MAE than Linear Regression"
+Decision Tree,2026-12-16,DecisionTreeRegressor,"random_state=42","chronological 80/20 (train=1312, test=328)",RMSE,80.793,"Slightly higher RMSE than Linear Regression due to tree variance"
+Decision Tree,2026-12-16,DecisionTreeRegressor,"random_state=42","chronological 80/20 (train=1312, test=328)",R2,0.515,"Explains 51.5% of test PM2.5 variance"
+Random Forest,2026-12-16,RandomForestRegressor,"n_estimators=300; random_state=42; n_jobs=-1","chronological 80/20 (train=1312, test=328)",MAE,43.767,"Best model; lowest MAE; saved to models/random_forest_pm25.pkl"
+Random Forest,2026-12-16,RandomForestRegressor,"n_estimators=300; random_state=42; n_jobs=-1","chronological 80/20 (train=1312, test=328)",RMSE,71.556,"Best model; lowest RMSE; mean residual 0.97, max error 345.61"
+Random Forest,2026-12-16,RandomForestRegressor,"n_estimators=300; random_state=42; n_jobs=-1","chronological 80/20 (train=1312, test=328)",R2,0.620,"Best model; R2=0.6195; top permutation importance: month_cos (0.9687), wind_speed_mean (0.0954), humidity_mean (0.0516)"
